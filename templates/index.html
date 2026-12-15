@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <title>Apna Store — App & Marketplace</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f3f4f6; color: #111827; }
+    header { background: #0f172a; color: #fff; padding: 14px 16px; }
+    .nav-row { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+    .tabs a { text-decoration: none; padding: 7px 12px; border-radius: 8px; font-weight: bold; font-size: 13px; background: #1e293b; color: #e2e8f0; }
+    .tabs a.active { background: #16a34a; color: #fff; }
+    .container { max-width: 1120px; margin: 16px auto; padding: 0 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 16px; }
+    .stat-title { font-size: 12px; color: #4b5563; }
+    .stat-val { font-size: 20px; font-weight: bold; margin-top: 6px; color: #0f172a; }
+    input, select, button { padding: 9px 11px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
+    button { background: #16a34a; color: #fff; border: none; font-weight: bold; cursor: pointer; }
+    button:hover { background: #15803d; }
+    .btn-buy { background: #ea580c; }
+    .btn-buy:hover { background: #c2410c; }
+    .btn-upi { background: #1d4ed8; text-decoration: none; display: inline-block; color: #fff; padding: 9px 12px; border-radius: 8px; font-weight: bold; font-size: 13px; }
+    .btn-sm { padding: 5px 8px; font-size: 12px; }
+    .btn-gray { background: #4b5563; }
+    .btn-blue { background: #2563eb; }
+    .btn-red { background: #dc2626; }
+    .btn-pair { display: flex; gap: 6px; margin-top: 10px; }
+    .btn-pair form { flex: 1; margin: 0; }
+    .btn-pair button { width: 100%; padding: 8px 6px; font-size: 13px; }
+    .row-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .row-form input, .row-form select { flex: 1; min-width: 135px; }
+    .stack-form { display: flex; flex-direction: column; gap: 8px; }
+    .prod-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 12px; }
+    .prod-card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; background: #fafafa; }
+    .prod-img { width: 100%; height: 155px; object-fit: cover; border-radius: 8px; background: #e5e7eb; }
+    .cart-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #e5e7eb; padding: 10px 0; }
+    .upi-box { background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 13px; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: bold; }
+    .badge-cod { background: #fef3c7; color: #92400e; }
+    .badge-off { background: #fee2e2; color: #991b1b; }
+    .notice { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
+    .warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
+    .err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px; text-align: left; }
+    th { background: #f9fafb; }
+    footer { text-align: center; padding: 16px; font-size: 12px; color: #6b7280; }
+    footer a { color: #4b5563; text-decoration: none; margin: 0 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-row">
+      <h2 style="margin:0;">Apna Store</h2>
+      <div class="tabs">
+        <a class="{{ 'active' if tab == 'store' else '' }}" href="/?tab=store">Store</a>
+        <a class="{{ 'active' if tab == 'account' else '' }}" href="/?tab=account">{{ 'Account (' + user_name + ')' if user_name else 'Account / Login' }}</a>
+        {% if user_role == 'vendor' %}<a class="{{ 'active' if tab == 'vendor' else '' }}" href="/?tab=vendor">My Shop ({{ shop_name }})</a>{% endif %}
+        {% if admin_ok %}<a class="{{ 'active' if tab == 'admin' else '' }}" href="/?tab=admin">Admin</a>{% endif %}
+      </div>
+      {% if user_name or admin_ok %}<form action="/account/logout" method="POST" style="margin:0;"><button class="btn-sm btn-red" type="submit">Logout</button></form>{% endif %}
+    </div>
+  </header>
+
+  <div class="container">
+    {% if user_name %}<div class="notice">Logged in as <strong>{{ user_name }}</strong> ({{ user_role|capitalize }}{% if shop_name %} • {{ shop_name }}{% endif %}) • Phone: <strong>{{ user_phone }}</strong></div>{% endif %}
+
+    {% if tab == 'account' %}
+    <div class="grid-2">
+      <div class="card">
+        <h3>नया अकाउंट बनाएं (Create Account)</h3>
+        {% if auth_err == 'exists' %}<div class="err">इस मोबाइल नंबर से पहले ही अकाउंट बना है।</div>{% endif %}
+        {% if auth_err == 'missing' %}<div class="err">कृपया नाम, मोबाइल नंबर और पासवर्ड भरें।</div>{% endif %}
+        <form class="stack-form" action="/account/register" method="POST">
+          <select name="role" required>
+            <option value="customer">Customer Account (खरीदारी करने के लिए)</option>
+            <option value="vendor">Seller / Shop Account (दुकान और सामान बेचने के लिए)</option>
+          </select>
+          <input type="text" name="name" placeholder="आपका पूरा नाम" required />
+          <input type="text" name="shop_name" placeholder="दुकान का नाम (यदि Seller चुन रहे हैं)" />
+          <input type="text" name="phone" placeholder="मोबाइल नंबर (Login ID)" required />
+          <input type="text" name="city_or_address" placeholder="शहर या डिलीवरी पता" required />
+          <input type="password" name="password" placeholder="पासवर्ड बनाएं" required />
+          <button type="submit">Create Account & Join</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>पहले से बने अकाउंट से जुड़ें (Login)</h3>
+        {% if auth_err == 'invalid' %}<div class="err">मोबाइल नंबर या पासवर्ड गलत है।</div>{% endif %}
+        <form class="stack-form" action="/account/login" method="POST">
+          <input type="text" name="phone" value="{{ user_phone }}" placeholder="रजिस्टर्ड मोबाइल नंबर" required />
+          <input type="password" name="password" placeholder="आपका पासवर्ड" required />
+          <button type="submit">Login to Account</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if tab == 'vendor' and user_role == 'vendor' %}
+      {% if vendor_status == 'pending' %}<div class="warn">आपकी दुकान अभी Admin Approval के लिए Pending है।</div>
+      {% elif vendor_status == 'rejected' %}<div class="err">आपकी दुकान को Admin द्वारा Reject किया गया है।</div>{% endif %}
+
+      <div class="card">
+        <h3>दुकान की COD सेटिंग ({{ shop_name }})</h3>
+        <form class="row-form" action="/vendor/cod-toggle" method="POST">
+          <select name="cod_enabled">
+            <option value="1" {{ 'selected' if cod_enabled == 1 else '' }}>Shop COD ON</option>
+            <option value="0" {{ 'selected' if cod_enabled == 0 else '' }}>Shop COD OFF</option>
+          </select>
+          <button type="submit">Save Shop COD Setting</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>अपनी दुकान ({{ shop_name }}) में नया प्रोडक्ट + फ़ोटो जोड़ें</h3>
+        <form class="row-form" action="/vendor/add-product" method="POST" enctype="multipart/form-data">
+          <input type="text" name="product_name" placeholder="प्रोडक्ट का नाम" required />
+          <input type="text" name="category" placeholder="कैटेगरी" />
+          <input type="number" step="0.01" min="1" name="price" placeholder="कीमत (₹)" required />
+          <select name="cod_allowed"><option value="1">Product COD: ON</option><option value="0">Product COD: OFF</option></select>
+          <input type="url" name="image_url" placeholder="Image URL (optional)" />
+          <input type="file" name="image_file" accept="image/*" />
+          <button type="submit">+ Add Product</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>आपकी दुकान के प्रोडक्ट्स ({{ shop_name }})</h3>
+        <div class="prod-grid">
+          {% for p in vendor_products %}
+          <div class="prod-card">
+            <div>
+              <img class="prod-img" src="{{ p['image_url'] }}" alt="{{ p['product_name'] }}" />
+              <h4 style="margin:8px 0 4px;">{{ p["product_name"] }}</h4>
+              <div><strong>₹{{ "%.2f"|format(p["price"]) }}</strong> • {{ p["category"] }}</div>
+              <div style="margin-top:6px;"><span class="badge {{ 'badge-off' if not p['cod_allowed'] else '' }}">{{ 'COD ON' if p['cod_allowed'] else 'COD OFF' }}</span></div>
+            </div>
+            <form action="/vendor/product/cod-toggle" method="POST" style="margin-top:8px;">
+              <input type="hidden" name="product_id" value="{{ p['id'] }}" />
+              <button class="btn-sm btn-gray" style="width:100%;" type="submit">{{ 'Turn COD OFF' if p['cod_allowed'] else 'Turn COD ON' }}</button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>आपकी दुकान के ऑर्डर, पेमेंट वेरिफ़िकेशन और ट्रैकिंग</h3>
+        <div style="overflow-x:auto;"><table><thead><tr><th>Track ID</th><th>Customer</th><th>Product</th><th>Bill</th><th>Earning</th><th>Payment</th><th>Track Status</th><th>Action</th></tr></thead><tbody>
+          {% for o in vendor_orders %}
+          <tr>
+            <td><strong>{{ o["tracking_id"] }}</strong></td>
+            <td>{{ o["buyer_name"] }}<br/><small>{{ o["buyer_phone"] }} • {{ o["buyer_address"] }}</small></td>
+            <td>{{ o["product_name"] }} × {{ o["qty"] }}</td>
+            <td>₹{{ "%.2f"|format(o["total_amount"]) }}</td>
+            <td>₹{{ "%.2f"|format(o["vendor_earning"]) }}</td>
+            <td><small>{{ o["payment_method"] }}<br/>{{ o["payment_ref"] }}</small><br/><span class="badge {{ 'badge-cod' if 'Pending' in o['payment_status'] else '' }}">{{ o["payment_status"] }}</span></td>
+            <td><span class="badge">{{ o["order_status"] }}</span></td>
+            <td>
+              <div class="row-form" style="gap:4px;">
+                {% if 'Pending' in o['payment_status'] or 'Awaiting' in o['payment_status'] %}
+                <form action="/order/manage" method="POST" style="display:inline;"><input type="hidden" name="order_id" value="{{ o['id'] }}" /><input type="hidden" name="action" value="verify_payment" /><button class="btn-sm btn-blue" type="submit">Verify Pay</button></form>
+                {% endif %}
+                <form action="/order/manage" method="POST" style="display:inline;">
+                  <input type="hidden" name="order_id" value="{{ o['id'] }}" />
+                  <select name="action" style="padding:4px; font-size:12px;">
+                    {% for st in track_stages %}<option value="{{ st }}" {{ 'selected' if o['order_status'] == st else '' }}>{{ st }}</option>{% endfor %}
+                  </select>
+                  <button class="btn-sm" type="submit">Update</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody></table></div>
+      </div>
+    {% endif %}
+
+    {% if tab == 'admin' %}
+      {% if not admin_ok %}
+      <div class="card" style="max-width:420px; margin:20px auto;">
+        <h3>Admin Unlock</h3>
+        {% if pin_err %}<div class="err">गलत PIN डाला गया है।</div>{% endif %}
+        <form class="row-form" action="/admin/unlock" method="POST"><input type="password" name="pin" placeholder="Admin PIN" required /><button type="submit">Unlock</button></form>
+      </div>
+      {% else %}
+      <div class="grid-4">
+        <div class="card"><div class="stat-title">Total Orders Volume</div><div class="stat-val">₹{{ "%.2f"|format(totals["total_sales"]) }}</div></div>
+        <div class="card"><div class="stat-title">Verified Paid Amount</div><div class="stat-val">₹{{ "%.2f"|format(totals["total_advance"]) }}</div></div>
+        <div class="card"><div class="stat-title">Platform Commission ({{ commission_pct }}%)</div><div class="stat-val">₹{{ "%.2f"|format(totals["total_commission"]) }}</div></div>
+        <div class="card"><div class="stat-title">Vendor Payouts</div><div class="stat-val">₹{{ "%.2f"|format(totals["total_vendor_payout"]) }}</div></div>
+      </div>
+
+      <div class="card">
+        <h3>नया दुकानदार जोड़ें (Add Shopkeeper)</h3>
+        <form class="row-form" action="/admin/shopkeeper/add" method="POST">
+          <input type="text" name="shop_name" placeholder="दुकान का नाम" required />
+          <input type="text" name="owner_name" placeholder="दुकानदार का नाम" required />
+          <input type="text" name="phone" placeholder="मोबाइल नंबर" required />
+          <input type="text" name="city" placeholder="शहर" />
+          <input type="password" name="password" placeholder="पासवर्ड (default: seller123)" />
+          <select name="cod_enabled"><option value="1">COD: ON</option><option value="0">COD: OFF</option></select>
+          <button type="submit">+ Add Shopkeeper</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>दुकानदार प्रबंधन (Approve / Reject / COD / Remove)</h3>
+        <div style="overflow-x:auto;"><table><thead><tr><th>Shop</th><th>Owner</th><th>Phone</th><th>Status</th><th>COD</th><th>Actions</th></tr></thead><tbody>
+          {% for v in vendors_list %}
+          <tr>
+            <td><strong>{{ v["shop_name"] }}</strong><br/><small>{{ v["city_or_address"] }}</small></td>
+            <td>{{ v["name"] }}</td><td>{{ v["phone"] }}</td>
+            <td><span class="badge {{ 'badge-cod' if v['vendor_status'] == 'pending' else ('badge-off' if v['vendor_status'] == 'rejected' else '') }}">{{ v["vendor_status"]|upper }}</span></td>
+            <td><span class="badge {{ 'badge-off' if not v['cod_enabled'] else '' }}">{{ 'COD ON' if v['cod_enabled'] else 'COD OFF' }}</span></td>
+            <td><div class="row-form" style="gap:4px;">
+              <form action="/admin/shopkeeper/action" method="POST" style="display:inline;"><input type="hidden" name="user_id" value="{{ v['id'] }}" /><input type="hidden" name="action" value="approve" /><button class="btn-sm" type="submit">Approve</button></form>
+              <form action="/admin/shopkeeper/action" method="POST" style="display:inline;"><input type="hidden" name="user_id" value="{{ v['id'] }}" /><input type="hidden" name="action" value="reject" /><button class="btn-sm btn-gray" type="submit">Reject</button></form>
+              <form action="/admin/shopkeeper/action" method="POST" style="display:inline;"><input type="hidden" name="user_id" value="{{ v['id'] }}" /><input type="hidden" name="action" value="toggle_cod" /><button class="btn-sm btn-blue" type="submit">Toggle COD</button></form>
+              <form action="/admin/shopkeeper/action" method="POST" style="display:inline;"><input type="hidden" name="user_id" value="{{ v['id'] }}" /><input type="hidden" name="action" value="delete" /><button class="btn-sm btn-red" type="submit">Remove</button></form>
+            </div></td>
+          </tr>
+          {% endfor %}
+        </tbody></table></div>
+      </div>
+
+      <div class="card">
+        <h3>All Orders, Payment Verification & Tracking</h3>
+        <div style="overflow-x:auto;"><table><thead><tr><th>Track ID</th><th>Customer</th><th>Product</th><th>Seller</th><th>Bill</th><th>Comm</th><th>Share</th><th>Payment</th><th>Track Status</th><th>Action</th></tr></thead><tbody>
+          {% for o in all_orders %}
+          <tr>
+            <td><strong>{{ o["tracking_id"] }}</strong></td>
+            <td>{{ o["buyer_name"] }}<br/><small>{{ o["buyer_phone"] }}</small></td>
+            <td>{{ o["product_name"] }} × {{ o["qty"] }}</td>
+            <td>{{ o["vendor_name"] }}</td>
+            <td>₹{{ "%.2f"|format(o["total_amount"]) }}</td>
+            <td>₹{{ "%.2f"|format(o["commission_amount"]) }}</td>
+            <td>₹{{ "%.2f"|format(o["vendor_earning"]) }}</td>
+            <td><small>{{ o["payment_method"] }}<br/>{{ o["payment_ref"] }}</small><br/><span class="badge {{ 'badge-cod' if 'Pending' in o['payment_status'] else '' }}">{{ o["payment_status"] }}</span></td>
+            <td><span class="badge">{{ o["order_status"] }}</span></td>
+            <td>
+              <div class="row-form" style="gap:4px;">
+                {% if 'Pending' in o['payment_status'] or 'Awaiting' in o['payment_status'] %}
+                <form action="/order/manage" method="POST" style="display:inline;"><input type="hidden" name="order_id" value="{{ o['id'] }}" /><input type="hidden" name="action" value="verify_payment" /><button class="btn-sm btn-blue" type="submit">Verify Pay</button></form>
+                {% endif %}
+                <form action="/order/manage" method="POST" style="display:inline;">
+                  <input type="hidden" name="order_id" value="{{ o['id'] }}" />
+                  <select name="action" style="padding:4px; font-size:12px;">
+                    {% for st in track_stages %}<option value="{{ st }}" {{ 'selected' if o['order_status'] == st else '' }}>{{ st }}</option>{% endfor %}
+                  </select>
+                  <button class="btn-sm" type="submit">Update</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody></table></div>
+      </div>
+      {% endif %}
+    {% endif %}
+
+    {% if tab == 'store' %}
+      {% if pending_orders %}
+      <div class="card" id="upi-verify-box" style="border: 2px solid #1d4ed8;">
+        <h3>UPI पेमेंट पूरा करें और UTR/Ref डालकर Confirm करें</h3>
+        <p style="margin:6px 0;">
+          Tracking ID: <strong>{{ pending_orders[0]["tracking_id"] }}</strong> • Total UPI Amount: <strong>₹{{ "%.2f"|format(pending_total) }}</strong> • UPI ID: <code>{{ upi_id }}</code>
+        </p>
+        <div style="margin:8px 0 12px;">
+          <a class="btn-upi" href="{{ pending_upi_link }}">Open UPI App (₹{{ "%.2f"|format(pending_total) }})</a>
+        </div>
+        <form class="row-form" action="/order/submit-utr" method="POST">
+          <input type="hidden" name="order_ids" value="{{ pending_ids_csv }}" />
+          <input type="text" name="utr_ref" placeholder="UPI UTR / Transaction Ref No. डालें (पेमेंट के बाद)" required />
+          <button type="submit">Confirm UPI Payment</button>
+        </form>
+      </div>
+      {% endif %}
+
+      <div class="card">
+        <h3>Order Track (Tracking ID या Mobile Number से ऑर्डर ट्रैक करें)</h3>
+        <form class="row-form" action="/" method="GET">
+          <input type="hidden" name="tab" value="store" />
+          <input type="text" name="track" value="{{ track_q }}" placeholder="जैसे TRK-1A2B3C4D या मोबाइल नंबर" />
+          <button class="btn-blue" type="submit">Track Order</button>
+        </form>
+        {% if tracked_orders %}
+        <div style="overflow-x:auto; margin-top:10px;"><table><thead><tr><th>Track ID</th><th>Product</th><th>Amount</th><th>Payment Status</th><th>Order Status</th></tr></thead><tbody>
+          {% for t in tracked_orders %}
+          <tr><td><strong>{{ t["tracking_id"] }}</strong></td><td>{{ t["product_name"] }} × {{ t["qty"] }}</td><td>₹{{ "%.2f"|format(t["total_amount"]) }}</td><td><span class="badge {{ 'badge-cod' if 'Pending' in t['payment_status'] else '' }}">{{ t["payment_status"] }}</span></td><td><span class="badge">{{ t["order_status"] }}</span></td></tr>
+          {% endfor %}
+        </tbody></table></div>
+        {% elif track_q %}<div class="warn" style="margin-top:8px;">इस Tracking ID या फ़ोन नंबर से कोई ऑर्डर नहीं मिला।</div>{% endif %}
+      </div>
+
+      {% if direct_item %}
+      <div class="card" id="direct-buy-box" style="border: 2px solid #ea580c;">
+        <h3>Direct Buy Now (बिना Cart में डाले सीधा ऑर्डर)</h3>
+        <div class="cart-item">
+          <div><strong>{{ direct_item["product_name"] }}</strong> (₹{{ "%.2f"|format(direct_item["price"]) }} × {{ direct_item["qty"] }})<br /><small>Seller: {{ direct_item["vendor_name"] }} | Total: <strong>₹{{ "%.2f"|format(direct_item["total"]) }}</strong></small></div>
+          <div class="row-form">
+            <form action="/buy-now/qty" method="POST" style="display:inline;"><input type="hidden" name="action" value="dec" /><button class="btn-sm btn-gray" type="submit">-</button></form>
+            <form action="/buy-now/qty" method="POST" style="display:inline;"><input type="hidden" name="action" value="inc" /><button class="btn-sm" type="submit">+</button></form>
+            <form action="/buy-now/qty" method="POST" style="display:inline;"><input type="hidden" name="action" value="cancel" /><button class="btn-sm btn-red" type="submit">Cancel</button></form>
+          </div>
+        </div>
+        <form class="row-form pay-form" data-cod-ok="{{ '1' if direct_item['cod_ok'] else '0' }}" action="/buy-now/pay" method="POST" style="margin-top:10px;">
+          <input type="text" name="buyer_name" value="{{ user_name }}" placeholder="Customer Name" required />
+          <input type="text" name="buyer_phone" value="{{ user_phone }}" placeholder="Mobile Number" required />
+          <input type="text" name="buyer_address" value="{{ user_addr }}" placeholder="Delivery Address" required />
+          <select class="pay-select" name="payment_method" required>{% for opt in payment_options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select>
+          <input type="text" name="extra_note" placeholder="UPI ID / Note (optional)" />
+          <button class="btn-buy" type="submit">Proceed to Payment</button>
+        </form>
+        <div class="upi-box upi-panel" style="display:none; margin-top:10px;">
+          <strong>Direct UPI (₹{{ "%.2f"|format(direct_item["total"]) }})</strong> • UPI ID: <code>{{ upi_id }}</code><br/>
+          <div style="margin-top:8px;"><a class="btn-upi" href="{{ direct_item['upi_link'] }}">Open UPI App (₹{{ "%.2f"|format(direct_item["total"]) }})</a></div>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="card">
+        <h3>Shopping Cart ({{ cart_count }} items)</h3>
+        {% if cart_items %}
+          {% for item in cart_items %}
+          <div class="cart-item">
+            <div><strong>{{ item["product_name"] }}</strong> (₹{{ "%.2f"|format(item["price"]) }} × {{ item["qty"] }})<br /><small>Seller: {{ item["vendor_name"] }} | Subtotal: ₹{{ "%.2f"|format(item["line_total"]) }}</small></div>
+            <div class="row-form">
+              <form action="/cart/update" method="POST" style="display:inline;"><input type="hidden" name="product_id" value="{{ item['id'] }}" /><input type="hidden" name="action" value="dec" /><button class="btn-sm btn-gray" type="submit">-</button></form>
+              <form action="/cart/update" method="POST" style="display:inline;"><input type="hidden" name="product_id" value="{{ item['id'] }}" /><input type="hidden" name="action" value="inc" /><button class="btn-sm" type="submit">+</button></form>
+              <form action="/cart/update" method="POST" style="display:inline;"><input type="hidden" name="product_id" value="{{ item['id'] }}" /><input type="hidden" name="action" value="remove" /><button class="btn-sm btn-red" type="submit">Remove</button></form>
+            </div>
+          </div>
+          {% endfor %}
+          <div style="margin-top:12px;">
+            <strong>Cart Total: ₹{{ "%.2f"|format(cart_total) }}</strong>
+            <form class="row-form pay-form" data-cod-ok="{{ '1' if all_cart_cod_ok else '0' }}" action="/checkout/pay" method="POST" style="margin-top:8px;">
+              <input type="text" name="buyer_name" value="{{ user_name }}" placeholder="Customer Name" required />
+              <input type="text" name="buyer_phone" value="{{ user_phone }}" placeholder="Mobile Number" required />
+              <input type="text" name="buyer_address" value="{{ user_addr }}" placeholder="Delivery Address" required />
+              <select class="pay-select" name="payment_method" required>{% for opt in payment_options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select>
+              <input type="text" name="extra_note" placeholder="UPI ID / Note (optional)" />
+              <button type="submit">Proceed to Payment</button>
+            </form>
+            <div class="upi-box upi-panel" style="display:none; margin-top:10px;">
+              <strong>Direct UPI (₹{{ "%.2f"|format(cart_total) }})</strong> • UPI ID: <code>{{ upi_id }}</code><br/>
+              <div style="margin-top:8px;"><a class="btn-upi" href="{{ cart_upi_link }}">Open UPI App (₹{{ "%.2f"|format(cart_total) }})</a></div>
+            </div>
+          </div>
+        {% else %}
+          <p style="color:#6b7280; margin:0;">Cart अभी खाली है। आप <strong>Add to Cart</strong> कर सकते हैं या सीधे <strong>Buy Now</strong> दबा सकते हैं।</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3>Products</h3>
+        <div class="prod-grid">
+          {% for p in products %}
+          <div class="prod-card">
+            <div><img class="prod-img" src="{{ p['image_url'] }}" alt="{{ p['product_name'] }}" /><small style="color:#059669; font-weight:bold; display:block; margin-top:8px;">{{ p["category"] }}</small><h4 style="margin:4px 0;">{{ p["product_name"] }}</h4><div style="font-weight:bold; color:#0f172a;">₹{{ "%.2f"|format(p["price"]) }}</div><small style="color:#4b5563;">Seller: {{ p["vendor_name"] }}</small></div>
+            <div class="btn-pair">
+              <form action="/cart/add" method="POST"><input type="hidden" name="product_id" value="{{ p['id'] }}" /><button type="submit">Add to Cart</button></form>
+              <form action="/buy-now/start" method="POST"><input type="hidden" name="product_id" value="{{ p['id'] }}" /><button class="btn-buy" type="submit">Buy Now</button></form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>आपके ऑर्डर (My Orders)</h3>
+        {% if not user_phone %}<div class="notice">अपने ऑर्डर देखने के लिए ऊपर <strong>Account / Login</strong> से अकाउंट बनाएं या लॉगिन करें।</div>{% endif %}
+        <div style="overflow-x:auto;"><table><thead><tr><th>Track ID</th><th>Product</th><th>Seller</th><th>Amount</th><th>Payment</th><th>Track Status</th></tr></thead><tbody>
+          {% for o in my_orders %}
+          <tr><td><strong>{{ o["tracking_id"] }}</strong></td><td>{{ o["product_name"] }} × {{ o["qty"] }}</td><td>{{ o["vendor_name"] }}</td><td>₹{{ "%.2f"|format(o["total_amount"]) }}</td><td><small>{{ o["payment_method"] }}<br/>{{ o["payment_ref"] }}</small><br/><span class="badge {{ 'badge-cod' if 'Pending' in o['payment_status'] else '' }}">{{ o["payment_status"] }}</span></td><td><span class="badge">{{ o["order_status"] }}</span></td></tr>
+          {% endfor %}
+        </tbody></table></div>
+      </div>
+    {% endif %}
+  </div>
+
+  <footer><a href="/?tab=account">Create / Login Account</a> • <a href="/?tab=admin">Admin Access</a></footer>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/static/sw.js").catch(function () {});
+    }
+    (function () {
+      var msg = "यह सुविधा अभी तक उपलब्ध नहीं है, कृपया आप UPI से पेमेंट करें।";
+      var codOffMsg = "इस सामान/दुकान पर COD उपलब्ध नहीं है, कृपया आप UPI से पेमेंट करें।";
+      document.querySelectorAll(".pay-form").forEach(function (form) {
+        var sel = form.querySelector(".pay-select");
+        var panel = form.parentElement.querySelector(".upi-panel");
+        var codOk = form.getAttribute("data-cod-ok") === "1";
+        if (!sel) return;
+        function handleChange() {
+          var val = sel.value;
+          if (val === "UPI") {
+            if (panel) panel.style.display = "block";
+          } else {
+            if (panel) panel.style.display = "none";
+            if (val.indexOf("COD") === 0) {
+              if (!codOk) { alert(codOffMsg); sel.value = "UPI"; if (panel) panel.style.display = "block"; }
+            } else { alert(msg); sel.value = "UPI"; if (panel) panel.style.display = "block"; }
+          }
+        }
+        sel.addEventListener("change", handleChange);
+        form.addEventListener("submit", function (e) {
+          var val = sel.value;
+          if (val !== "UPI" && !(val.indexOf("COD") === 0 && codOk)) {
+            e.preventDefault();
+            alert(val.indexOf("COD") === 0 ? codOffMsg : msg);
+            sel.value = "UPI";
+            if (panel) panel.style.display = "block";
+          }
+        });
+        handleChange();
+      });
+    })();
+  </script>
+</body>
+</html>
